@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: dryadelder-sudo/DevilutionX-Helys-Engine
-          ref: d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8
+          ref: 6d667df7669faa57233ecbbcb55c2d2a2360c737
           path: public-overlay
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -38,7 +38,7 @@ jobs:
           if ((Get-FileHash public-base.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'c229272a1ce9deea873c6e35d51638d9d2b5be8c10dfe840a2bcd5ab8a820651') { throw 'Public baseline checksum mismatch' }
       - name: Materialize published baseline and exact public overlay
         run: |
-          python tools/materialize-windows.py public-base.zip public-overlay build-windows/diablo-first-person d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8
+          python tools/materialize-windows.py public-base.zip public-overlay build-windows/diablo-first-person 6d667df7669faa57233ecbbcb55c2d2a2360c737
           if ($LASTEXITCODE -ne 0) { throw 'Source verification failed' }
           python build-windows/diablo-first-person/tools/verify_helys_notice.py --source-zip Helys-Windows-source.zip
           if ($LASTEXITCODE -ne 0) { throw 'Source notice verification failed' }
@@ -73,7 +73,7 @@ jobs:
             if (!(Test-Path (Join-Path $root $name))) { throw "Missing $name" }
           }
           if (Get-ChildItem $root -Recurse -File | Where-Object { $_.Name -match '^(diabdat|spawn|hellfire|hfmonk|hfvoice|hfmusic|hfbarb)\.mpq$' }) { throw 'Commercial game data must not be in the package' }
-          @("Helys Windows x64 Vulkan WIP","Public source: d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8","CI commit: $env:GITHUB_SHA","Unsigned test package; SHA-256 checksums provided. Compile-only; no device validation. Not an accepted game release.") | Set-Content (Join-Path $root 'BUILD-INFO.txt')
+          @("Helys Windows x64 Vulkan WIP","Public source: 6d667df7669faa57233ecbbcb55c2d2a2360c737","CI commit: $env:GITHUB_SHA","Unsigned test package; SHA-256 checksums provided. Compile-only; no device validation. Not an accepted game release.") | Set-Content (Join-Path $root 'BUILD-INFO.txt')
           Compress-Archive -Path "$root/*" -DestinationPath 'Helys-Windows-x64-Vulkan-WIP.zip'
           python build-windows/diablo-first-person/tools/verify_helys_notice.py --windows-zip Helys-Windows-x64-Vulkan-WIP.zip
           if ($LASTEXITCODE -ne 0) { throw 'Windows notice verification failed' }
