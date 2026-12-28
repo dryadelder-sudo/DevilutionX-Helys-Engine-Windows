@@ -1,0 +1,90 @@
+name: Helys Windows x64 Vulkan WIP
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: helys-windows-x64-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: dryadelder-sudo/DevilutionX-Helys-Engine
+          ref: d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8
+          path: public-overlay
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download published corresponding source (fixed SHA-256)
+        run: |
+          curl.exe -fL --retry 3 'https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/releases/download/v0.8/DevX-Helys-Engine-0.8-source.zip' -o public-base.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Public baseline download failed' }
+          if ((Get-FileHash public-base.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'c229272a1ce9deea873c6e35d51638d9d2b5be8c10dfe840a2bcd5ab8a820651') { throw 'Public baseline checksum mismatch' }
+      - name: Materialize published baseline and exact public overlay
+        run: |
+          python tools/materialize-windows.py public-base.zip public-overlay build-windows/diablo-first-person d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8
+          if ($LASTEXITCODE -ne 0) { throw 'Source verification failed' }
+          python build-windows/diablo-first-person/tools/verify_helys_notice.py --source-zip Helys-Windows-source.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Source notice verification failed' }
+      - name: Locate or install Vulkan SDK
+        run: |
+          $sdk = $env:VULKAN_SDK
+          if (!$sdk -or !(Test-Path (Join-Path $sdk 'Bin/glslangValidator.exe'))) {
+            choco install vulkan-sdk --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Vulkan SDK installation failed' }
+            $sdk = (Get-ChildItem 'C:/VulkanSDK' -Directory | Sort-Object Name -Descending | Where-Object { Test-Path (Join-Path $_.FullName 'Bin/glslangValidator.exe') } | Select-Object -First 1).FullName
+          }
+          if (!$sdk -or !(Test-Path (Join-Path $sdk 'Include/vulkan/vulkan.h')) -or !(Test-Path (Join-Path $sdk 'Lib/vulkan-1.lib'))) { throw 'Incomplete x64 Vulkan SDK' }
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+          (Join-Path $sdk 'Bin') >> $env:GITHUB_PATH
+      - name: Build native Win64 executable and reference math checks
+        run: |
+          $vcpkg = $env:VCPKG_INSTALLATION_ROOT
+          if (!$vcpkg) { $vcpkg = $env:VCPKG_ROOT }
+          if (!$vcpkg) { $vcpkg = 'C:/vcpkg' }
+          if (!(Test-Path (Join-Path $vcpkg 'scripts/buildsystems/vcpkg.cmake'))) { throw 'vcpkg not found' }
+          ./build-windows/diablo-first-person/BUILD-WINDOWS.ps1 -VcpkgPath $vcpkg -RequireVulkan -Jobs 2
+      - name: Verify package (compile-only, no physical GPU test)
+        run: |
+          $root = Join-Path $pwd 'build-windows/diablo-first-person/build/Diablo First Person'
+          foreach ($name in 'devilutionx.exe','PlayDiabloFirstPerson.exe') {
+            $bytes = [IO.File]::ReadAllBytes((Join-Path $root $name))
+            if ($bytes.Length -lt 64 -or [BitConverter]::ToUInt16($bytes,0) -ne 0x5a4d) { throw "$name invalid DOS header" }
+            $offset = [BitConverter]::ToInt32($bytes,0x3c)
+            if ($offset -lt 0 -or $offset -gt ($bytes.Length - 6) -or [BitConverter]::ToUInt32($bytes,$offset) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes,$offset+4) -ne 0x8664) { throw "$name not x64 PE" }
+          }
+          foreach ($name in 'assets','LICENSE.md','THIRD-PARTY-NOTICES','MODIFICATION-NOTICE.txt') {
+            if (!(Test-Path (Join-Path $root $name))) { throw "Missing $name" }
+          }
+          if (Get-ChildItem $root -Recurse -File | Where-Object { $_.Name -match '^(diabdat|spawn|hellfire|hfmonk|hfvoice|hfmusic|hfbarb)\.mpq$' }) { throw 'Commercial game data must not be in the package' }
+          @("Helys Windows x64 Vulkan WIP","Public source: d51aa88b91878062cdd4f9d71f4c1b2e2c4213d8","CI commit: $env:GITHUB_SHA","Unsigned test package; SHA-256 checksums provided. Compile-only; no device validation. Not an accepted game release.") | Set-Content (Join-Path $root 'BUILD-INFO.txt')
+          Compress-Archive -Path "$root/*" -DestinationPath 'Helys-Windows-x64-Vulkan-WIP.zip'
+          python build-windows/diablo-first-person/tools/verify_helys_notice.py --windows-zip Helys-Windows-x64-Vulkan-WIP.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Windows notice verification failed' }
+          Get-FileHash 'Helys-Windows-x64-Vulkan-WIP.zip','Helys-Windows-source.zip','Helys-Windows-source-manifest.json' -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content Helys-Windows-SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Helys-Windows-x64-Vulkan-WIP-${{ github.sha }}
+          path: |
+            Helys-Windows-x64-Vulkan-WIP.zip
+            Helys-Windows-source.zip
+            Helys-Windows-source-manifest.json
+            Helys-Windows-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
