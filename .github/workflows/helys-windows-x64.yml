@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test Windows source materializer
+        run: python tools/test_materialize_windows.py
       - name: Download published corresponding source (fixed SHA-256)
         run: |
           curl.exe -fL --retry 3 'https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/releases/download/v0.8/DevX-Helys-Engine-0.8-source.zip' -o public-base.zip

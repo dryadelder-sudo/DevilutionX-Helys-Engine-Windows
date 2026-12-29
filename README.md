@@ -12,6 +12,8 @@ This independent Windows build repository tracks upstream Helys source by exact 
 
 Windows run [52451601696](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine-Windows/actions/runs/52451601696) compiled the reference targets and passed the 19 math checks and world-core test, then failed in the scene test with stack overflow (0xC00000FD). The new pin separates fixture stack frames, retains every assertion, and reserves 8 MiB for that MSVC test only. The updated test passed locally under a 1 MiB Linux stack; native Win64 CI and game validation are still pending. No Android build is triggered.
 
+Run [52454755866](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine-Windows/actions/runs/52454755866) passed the earlier stack-overflow point and failed the scene-test guard because the fixed v0.8 baseline ZIP still contained the retired Clay architecture directory. The materializer now excludes that directory from the baseline, rejects its reintroduction by the public overlay, and verifies its absence before packaging. The guard remains enabled; source pin unchanged.
+
 Only redistributable source and assets are included. Users supply their own game data; original commercial game archives, private development materials and signing credentials are not distributed. Preserve upstream licenses and attribution.
 
 ## Windows build

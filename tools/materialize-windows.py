@@ -17,8 +17,14 @@ def safe(path):
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 files = {}
+
+def retired(path):
+    # Match the main overlay prepare.py exclusion, even on a case-insensitive host.
+    return path.casefold().startswith("android-project/app/src/main/static-assets/architecture/")
+
 def install(path, data):
     path = safe(path)
+    assert not retired(path), ("Retired architecture must not ship", path)
     assert not path.lower().endswith((".pfx",".jks",".keystore",".p12",".mpq",".glb")), path
     dest = out / path
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -40,6 +46,8 @@ with zipfile.ZipFile(base_zip) as archive:
         path = safe(name[len("diablo-first-person/"):])
         assert path.casefold() not in seen, path
         seen.add(path.casefold())
+        if retired(path):
+            continue  # Do not resurrect the removed Clay catalog from v0.8.
         install(path, archive.read(member))
 
 raw = subprocess.check_output(["git", "-C", str(public), "ls-tree", "-r", "-z", expected, "--", "overlay", "notices", "LICENSE.md"])
@@ -60,6 +68,8 @@ for record in raw.split(b"\0"):
     target = path[8:] if path.startswith("overlay/") else "HELYS-NOTICES/" + path[8:] if path.startswith("notices/") else path
     install(target, data)
 
+assert not (out / "android-project/app/src/main/static-assets/architecture").exists()
+assert not any(retired(path) for path in files)
 assert all((out / ("assets/kayo/" + n)).is_file() for n in ("houses.bin","housemesh.bin","landmarks.bin","dungeonkit.bin","dungeontex.bin","hellsky.bin"))
 tree_hash = sha(json.dumps(files, sort_keys=True, separators=(",",":")).encode())
 result = {"public_commit":actual, "public_base_release":"v0.8", "public_base_sha256":base_digest, "prepared_files":len(files), "prepared_tree_sha256":tree_hash, "files":files}
