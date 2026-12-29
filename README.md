@@ -6,9 +6,11 @@ This independent Windows build repository tracks upstream Helys source by exact 
 
 ## Current work in progress
 
-- Upstream source pin: [6d667df](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/commit/6d667df7669faa57233ecbbcb55c2d2a2360c737).
+- Upstream source pin: [11e7928](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/commit/11e792800989362f0d7350c140273cd016dce403).
 - FPS ranged-attack movement (bow/firearm, single-player); native tile collision and attack state preserved. Isometric movement unchanged.
 - Terrain, imported buildings/decorations, independent stair admission, per-face live dungeon lighting, recessed liquid surfaces and source-material fallback are included. Host regression checks passed; exact Kayo parity, native Windows Vulkan build and in-game acceptance are pending. CI artifacts are test builds, not verified releases.
+
+Windows run [52390250440](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine-Windows/actions/runs/52390250440) failed on the Windows SDK legacy `near`/`far` macros. The new source pin removes these identifier collisions and adds a portable regression test (passed); full native Windows build and in-game validation are pending.
 
 Only redistributable source and assets are included. Users supply their own game data; original commercial game archives, private development materials and signing credentials are not distributed. Preserve upstream licenses and attribution.
 
