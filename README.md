@@ -6,11 +6,11 @@ This independent Windows build repository tracks upstream Helys source by exact 
 
 ## Current work in progress
 
-- Upstream source pin: [11e7928](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/commit/11e792800989362f0d7350c140273cd016dce403).
+- Upstream source pin: [16aa852](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine/commit/16aa852bb46203b2c253aa9994edf3d3dc73749c).
 - FPS ranged-attack movement (bow/firearm, single-player); native tile collision and attack state preserved. Isometric movement unchanged.
-- Terrain, imported buildings/decorations, independent stair admission, per-face live dungeon lighting, recessed liquid surfaces and source-material fallback are included. Host regression checks passed; exact Kayo parity, native Windows Vulkan build and in-game acceptance are pending. CI artifacts are test builds, not verified releases.
+- Terrain, imported buildings/decorations, independent stair admission, per-fragment live dungeon lighting, warm town lamp probes, animated liquid surfaces and wet banks and source-material fallback are included. Host regression checks passed; exact Kayo parity, native Windows Vulkan build and in-game acceptance are pending. CI artifacts are test builds, not verified releases.
 
-Windows run [52390250440](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine-Windows/actions/runs/52390250440) failed on the Windows SDK legacy `near`/`far` macros. The new source pin removes these identifier collisions and adds a portable regression test (passed); full native Windows build and in-game validation are pending.
+Windows run [52451601696](https://github.com/dryadelder-sudo/DevilutionX-Helys-Engine-Windows/actions/runs/52451601696) compiled the reference targets and passed the 19 math checks and world-core test, then failed in the scene test with stack overflow (0xC00000FD). The new pin separates fixture stack frames, retains every assertion, and reserves 8 MiB for that MSVC test only. The updated test passed locally under a 1 MiB Linux stack; native Win64 CI and game validation are still pending. No Android build is triggered.
 
 Only redistributable source and assets are included. Users supply their own game data; original commercial game archives, private development materials and signing credentials are not distributed. Preserve upstream licenses and attribution.
 
